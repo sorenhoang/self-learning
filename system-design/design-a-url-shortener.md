@@ -5,7 +5,7 @@ tags: ["system-design", "interview"]
 date: "2026-12-06"
 ---
 
-> 🚧 **In progress** — step 1 of 7 done (Requirements).
+> 🚧 **In progress** — steps 1–4 done (Requirements, Estimation skipped, Core Entities, API).
 
 > **TL;DR**: Users submit a long URL and get a short one; anyone opening the short URL is redirected to the original. The system is **very read-heavy**, needs **unique short codes**, **< 100 ms p99 redirects**, and favors **availability over consistency** at **1B URLs / 100M DAU**.
 
@@ -56,3 +56,48 @@ date: "2026-12-06"
 ### Out of scope
 
 Analytics, auth, spam detection, editing or deleting links.
+
+## 2. Estimation *(skipped)*
+
+The numbers are already given (1B URLs, 100M DAU) and they don't change the core design yet. Say it out loud: *"I'll skip detailed estimation for now and come back to it in the deep dives if a number matters. OK?"*
+
+## 3. Core Entities
+
+| Entity | Fields | Notes |
+|---|---|---|
+| **Url** | `shortCode`, `longUrl`, `expiredAt`, `creatorId`, `createdAt` | `shortCode` is the unique key; `expiredAt` is optional |
+| **User** | `id`, … | Links a URL to who created it |
+
+## 4. API
+
+One endpoint per functional requirement.
+
+**Shorten a URL**
+
+```http
+POST /urls
+{
+  "longUrl": "https://example.com/very/long/path",
+  "customAlias": "my-link",        // optional
+  "expiredAt": "2027-01-01T00:00:00Z" // optional
+}
+
+→ 201 Created
+{ "shortUrl": "https://short.ly/abc123" }
+```
+
+`userId` comes from the auth token, never from the request body.
+
+**Redirect**
+
+```http
+GET /{shortCode}
+
+→ 302 Found
+Location: https://example.com/very/long/path
+
+→ 404 Not Found   // unknown short code
+→ 410 Gone        // expired
+```
+
+> **301 vs 302**: a `301` (permanent) is cached by the browser, so repeat visits skip our servers: less load, but we lose control (can't expire or change the link). A `302` (temporary) sends every visit through us, which is what expiration needs. State the trade-off and pick **302**.
