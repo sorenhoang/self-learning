@@ -5,7 +5,7 @@ tags: ["system-design", "interview"]
 date: "2026-12-06"
 ---
 
-> 🚧 **In progress** — steps 1–4 done (Requirements, Estimation skipped, Core Entities, API).
+> 🚧 **In progress** — steps 1–4 done (Requirements, Estimation, Core Entities, API).
 
 > **TL;DR**: Users submit a long URL and get a short one; anyone opening the short URL is redirected to the original. The system is **very read-heavy**, needs **unique short codes**, **< 100 ms p99 redirects**, and favors **availability over consistency** at **1B URLs / 100M DAU**.
 
@@ -57,9 +57,22 @@ date: "2026-12-06"
 
 Analytics, auth, spam detection, editing or deleting links.
 
-## 2. Estimation *(skipped)*
+## 2. Estimation
 
-The numbers are already given (1B URLs, 100M DAU) and they don't change the core design yet. Say it out loud: *"I'll skip detailed estimation for now and come back to it in the deep dives if a number matters. OK?"*
+Only the numbers that change a decision.
+
+```text
+Read QPS   1 click/user/day → 100M ÷ 86,400 ≈ 1,200 QPS avg
+           × 3 peak                         ≈ 3,500 QPS
+Storage    1B rows × ~500 B                 ≈ 500 GB
+Code len   base62: 62⁶ ≈ 56.8 B, 62⁷ ≈ 3.5 T
+```
+
+| Number | Decision it drives |
+|---|---|
+| ~3,500 peak read QPS | Add a **cache** and a **separate read path** |
+| ~500 GB storage | Fits on **one DB node**, so **no sharding yet**. This is where many candidates over-engineer. |
+| 62⁶ ≈ 56.8 B codes | **6 chars** is enough for 1B URLs; **7** leaves headroom |
 
 ## 3. Core Entities
 
