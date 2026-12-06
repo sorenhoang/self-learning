@@ -5,8 +5,6 @@ tags: ["system-design", "interview"]
 date: "2026-12-06"
 ---
 
-> 🚧 **In progress** — steps 1–5 done (Requirements, Estimation, Core Entities, API, High-Level Design).
-
 > **TL;DR**: Users submit a long URL and get a short one; anyone opening the short URL is redirected to the original. The system is **very read-heavy**, needs **unique short codes**, **< 100 ms p99 redirects**, and favors **availability over consistency** at **1B URLs / 100M DAU**.
 
 <figure class="diagram">
@@ -172,3 +170,33 @@ spikes    a viral link can push reads to 10k – 100k rps
 ```
 
 Reads dwarf writes and spike unpredictably, so the **Read Service + cache** scale out independently of the **Write Service**.
+
+## 6. Deep Dives *(not covered)*
+
+Skipped for now. The wrap-up below lists the topics worth going deep on.
+
+## 7. Wrap-up
+
+**Recap**: split read and write services; reads go through a Redis read-through LRU cache; writes get a unique ID from a global counter (`INCR`) and base62-encode it; `302` redirects keep expiration under our control.
+
+**Trade-offs and bottlenecks to raise:**
+
+| Concern | What could go wrong | Improvement |
+|---|---|---|
+| Global counter | Single point of failure; one network hop per write | Each Write Service grabs a **batch of IDs** (e.g. 1,000) and hands them out locally |
+| Predictable codes | Sequential IDs let anyone enumerate all links | Shuffle/obfuscate the ID before encoding |
+| Custom alias vs generated code | An alias like `abc123` can collide with a future counter code | Check uniqueness on insert; or reserve a separate namespace for aliases |
+| Expiration | Cache keeps serving an expired link | Set cache **TTL ≤ `expiredAt`**; check `expiredAt` on every read |
+| Hot links | A viral link hammers one cache key | Replicate the cache; add read replicas behind it |
+| Database | Single node is a SPOF | Primary + replicas now; shard by `shortCode` only when storage or writes demand it |
+
+**Next steps with more time**: analytics (async click events via a queue), rate limiting on `POST /urls`, abuse/spam detection, multi-region deployment.
+
+## Common mistakes
+
+- **Sharding too early.** 1B rows × 500 B ≈ 500 GB fits on one node. Say so instead of drawing 20 shards.
+- **Hashing the long URL** (MD5/SHA → first 7 chars) without handling **collisions**. A counter + base62 avoids them by construction.
+- **Picking 301 without thinking.** Browsers cache it, so expiration and future analytics break.
+- **Forgetting the custom alias uniqueness check**, or letting it clash with generated codes.
+- **Ignoring expiration in the cache**, so expired links keep redirecting.
+- **Not separating the read path.** Reads are orders of magnitude higher than writes; the design should show it.
