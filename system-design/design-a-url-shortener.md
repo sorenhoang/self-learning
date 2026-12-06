@@ -1,0 +1,58 @@
+---
+title: "Design a URL Shortener"
+description: "Design a Bitly-like service: shorten a long URL, optional custom alias and expiration, and fast redirects at 1B URLs and 100M DAU."
+tags: ["system-design", "interview"]
+date: "2026-12-06"
+---
+
+> 🚧 **In progress** — step 1 of 7 done (Requirements).
+
+> **TL;DR**: Users submit a long URL and get a short one; anyone opening the short URL is redirected to the original. The system is **very read-heavy**, needs **unique short codes**, **< 100 ms p99 redirects**, and favors **availability over consistency** at **1B URLs / 100M DAU**.
+
+<figure class="diagram">
+<svg viewBox="0 0 780 150" role="img" aria-label="Core flow: a user submits a long URL and gets back a short URL. Anyone who opens the short URL is redirected to the original long URL.">
+  <defs><marker id="arr-url" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10z"/></marker></defs>
+  <rect class="box" x="20" y="20" width="150" height="44" rx="6"/><text x="95" y="47" text-anchor="middle" class="title">Creator</text>
+  <rect class="box accent" x="315" y="45" width="150" height="60" rx="8"/><text x="390" y="72" text-anchor="middle" class="title">URL Shortener</text><text x="390" y="91" text-anchor="middle" class="small">short code ↔ long URL</text>
+  <rect class="box" x="20" y="86" width="150" height="44" rx="6"/><text x="95" y="113" text-anchor="middle" class="title">Anyone</text>
+  <rect class="box ok" x="610" y="86" width="150" height="44" rx="6"/><text x="685" y="113" text-anchor="middle" class="small">original long URL</text>
+  <path class="line" d="M170 36 H240 L313 62" marker-end="url(#arr-url)"/>
+  <text x="240" y="28" text-anchor="middle" class="small">long URL → short URL</text>
+  <path class="line" d="M170 108 H240 L313 88" marker-end="url(#arr-url)"/>
+  <text x="240" y="128" text-anchor="middle" class="small">GET /abc123</text>
+  <path class="line dashed" d="M465 88 L540 108 H608" marker-end="url(#arr-url)"/>
+  <text x="540" y="128" text-anchor="middle" class="small">redirect</text>
+</svg>
+<figcaption>Two flows: shorten (write, rare) and redirect (read, very frequent).</figcaption>
+</figure>
+
+## 1. Requirements
+
+### Clarifying questions
+
+| Candidate asks | Interviewer answers |
+|---|---|
+| Core flow: submit a long URL, get a short one, opening it redirects to the original? | Yes |
+| Custom alias? Expiration? | Both, as **optional** features |
+| Analytics? Editing or deleting links? | No, leave those out |
+| What scale? | **1B URLs**, **100M DAU** |
+| *Assumption*: very read-heavy, redirects < 100 ms p99, availability over consistency. OK? | Yes |
+
+> The last row is the key move: **state assumptions and ask for a yes** instead of waiting to be told the non-functional requirements.
+
+### Functional
+
+- Users can **shorten** a long URL.
+- Users can optionally set a **custom alias** and an **expiration**.
+- Users can be **redirected** from the short URL to the original.
+
+### Non-functional
+
+- Short codes are **unique**.
+- Redirect latency **< 100 ms at p99**.
+- **99.99% availability**, favoring **availability over consistency**.
+- Scale to **1B URLs** and **100M DAU**, with **reads far exceeding writes**.
+
+### Out of scope
+
+Analytics, auth, spam detection, editing or deleting links.
