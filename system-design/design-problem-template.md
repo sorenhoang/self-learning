@@ -21,6 +21,10 @@ This merges the most common interview frameworks: Alex Xu's 4 steps (*System Des
 | 6 | Deep Dives | ~10–15 min | Changes that satisfy the non-functional requirements |
 | 7 | Wrap-up | ~3 min | Trade-offs, bottlenecks, next steps |
 
+> **Not every step is needed.** This is a checklist, not a script. Skip or shrink a step when it adds nothing, e.g. skip estimation if the numbers won't change the design, skip the API for an infrastructure problem (rate limiter, message queue), or merge entities into the API. **Say it out loud and ask first**: *"I'll skip detailed estimation since scale doesn't change the design here — does that work for you?"*
+>
+> **Always think out loud and check in with the interviewer.** Narrate your reasoning, state assumptions, and ask before moving to the next step: *"Does this scope look right?"*, *"Should I go deeper here or move on?"*, *"Which part would you like me to dive into?"*. Silence hides good thinking; a quick question keeps you on the part they care about.
+
 <figure class="diagram">
 <svg viewBox="0 0 780 110" role="img" aria-label="45-minute timeline: requirements, estimation, entities and API take the first 14 minutes; high-level design about 15 minutes; deep dives about 13 minutes; wrap-up the last 3 minutes.">
   <text x="10" y="20" class="small">0 min</text><text x="770" y="20" text-anchor="end" class="small">45 min</text>
