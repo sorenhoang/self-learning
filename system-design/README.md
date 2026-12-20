@@ -11,6 +11,7 @@ groups:
       - "Back-of-the-Envelope Estimation"
       - "A Framework for System Design Interviews"
       - "Design Problem Template"
+      - "Problem to Component Map"
   - name: "Design Problems"
     description: "Real systems designed end to end: requirements, API, high-level design, then deep dives."
     items:
