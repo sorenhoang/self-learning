@@ -60,4 +60,5 @@ groups:
       - "Design an Online Chess Game"
       - "Design ChatGPT"
       - "Design a Flash Sale System"
+      - "Design a Loan Origination System"
 ---
