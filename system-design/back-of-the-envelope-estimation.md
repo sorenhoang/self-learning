@@ -75,6 +75,50 @@ Availability = % of time the service is up. Cloud SLAs are usually **99.9% or mo
 | 99.999% | 864 ms | 5.26 min |
 | 99.9999% | 86.4 ms | 31.56 s |
 
+## Row size numbers
+
+Storage estimates start with "how big is one row?". Add up the columns.
+
+**Per data type**
+
+| Type | Size |
+|---|---|
+| `INT` | 4 B |
+| `BIGINT`, `TIMESTAMP` | 8 B |
+| `UUID` | 16 B |
+| `BOOLEAN`, small enum | 1–4 B |
+| Short string (name, code, status) | 20–50 B |
+| Email, URL | 50–100 B |
+| Short text (note, description) | 200–500 B |
+| Small JSON | 0.5–2 KB |
+
+Add **~20–30 B row header** per row, and **indexes usually ×1.5–2** the size.
+
+**Typical rows**
+
+| Row kind | Size | Examples |
+|---|---|---|
+| Narrow: numbers and IDs only | 100–200 B | ledger entry, like, event record |
+| Normal business row | 300 B – 1 KB | transaction, wallet, order, user |
+| Row with text or JSON | 1–10 KB | loan application with snapshot, post, long message |
+| File metadata | 200–500 B | name, size, object storage key |
+
+**In an interview, three anchors are enough:**
+- Small row: **100–200 B**.
+- Normal row: **500 B – 1 KB**. Unsure → take **1 KB**, it's easy to multiply.
+- Row with long content: **a few KB**.
+
+**Worked example: one `ledger_entry`** ([Digital Wallet](/system-design/design-a-digital-wallet))
+
+```text
+id 16 + transaction_id 16 + wallet_id 16 + direction 1
++ amount 8 + balance_after 8 + created_at 8   = 73 B
++ row header ~27 B                             ≈ 100 B
+× ~1.5 for indexes                             ≈ 150 B
+```
+
+> **Files, images and video are not rows.** They live in object storage and are counted separately in MB; the database keeps only a few hundred bytes of metadata.
+
 ## The estimation pipeline
 
 <figure class="diagram">
